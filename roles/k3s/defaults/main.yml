@@ -1,6 +1,6 @@
 ---
 # Versao fixa = clusters reprodutiveis. Lista: https://github.com/k3s-io/k3s/releases
-k3s_version: v1.31.4+k3s1
+k3s_version: v1.36.7+k3s1
 
 k3s_server_group: k3s_server
 k3s_agent_group: k3s_agent
