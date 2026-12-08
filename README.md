@@ -1,4 +1,9 @@
-# ansible-playbooks
+# ansible-lab
+
+[![ci](https://github.com/and3510/ansible-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/and3510/ansible-lab/actions/workflows/ci.yml)
+![Ansible](https://img.shields.io/badge/ansible-%3E%3D2.15-EE0000?logo=ansible&logoColor=white)
+![k3s](https://img.shields.io/badge/k3s-v1.36-FFC61C?logo=k3s&logoColor=black)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 Infraestrutura como Código (IaC) com Ansible: roles reutilizáveis para provisionar servidores Linux, Docker e um cluster Kubernetes (k3s), testadas de ponta a ponta em um laboratório local com contêineres, sem precisar de VM.
 
@@ -131,7 +136,7 @@ ansible-playbook -i inventories/homelab playbooks/site.yml
 ## Decisões de projeto
 
 - **Idempotência**: rodar duas vezes não muda nada. Comandos usam `creates`/`changed_when` e as configs são aplicadas via template com handlers.
-- **Versões fixas**: o k3s é instalado com `k3s_version` explícito, então o cluster é reproduzível.
+- **Versões fixas**: o k3s é instalado com `k3s_version` explícito, então o cluster é reproduzível. Trocar a versão no inventário e rodar `playbooks/k3s.yml` reinstala o k3s na nova versão (em produção, faça um node por vez e o server primeiro).
 - **Sem segredos no repositório**: o token do k3s é lido do server em tempo de execução (`no_log`). Se preferir um token fixo, defina `k3s_token` com `ansible-vault`.
 - **Falha segura**: `validate:` em sudoers e sshd, e `nginx -t` antes de recarregar. Uma configuração inválida falha o playbook em vez de derrubar o serviço.
 - **Configuração por ambiente**: nada específico de ambiente fica no `ansible.cfg` nem nas roles. Usuário, chave e IPs ficam no inventário.

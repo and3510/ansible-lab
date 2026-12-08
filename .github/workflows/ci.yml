@@ -1,0 +1,60 @@
+---
+name: ci
+
+on:  # yamllint disable-line rule:truthy
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar ferramentas
+        run: |
+          pip install ansible-core ansible-lint yamllint
+          ansible-galaxy collection install -r requirements.yml
+      - run: yamllint .
+      - run: ansible-lint
+
+  e2e:
+    # Provisiona o lab inteiro em conteineres, confere idempotencia,
+    # roda o healthcheck e a atualizacao rolling.
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar Ansible e collections
+        run: |
+          pip install ansible-core requests
+          ansible-galaxy collection install -r requirements.yml
+      - name: Ajustar limite de inotify do host
+        run: |
+          echo fs.inotify.max_user_instances=512 | sudo tee /etc/sysctl.d/99-ansible-lab.conf
+          sudo sysctl --system
+      - name: Subir o lab
+        run: make lab-up
+      - name: Provisionar, idempotencia e healthcheck
+        run: make test
+      - name: Atualizacao rolling
+        run: make update
+      - name: Estado do lab em caso de falha
+        if: failure()
+        run: |
+          make lab-status || true
+          docker exec k3s-server01 k3s kubectl get nodes,pods -A -o wide || true
+      - name: Derrubar o lab
+        if: always()
+        run: make lab-down
