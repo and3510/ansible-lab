@@ -10,7 +10,7 @@ common_packages:
 
 common_timezone: UTC
 
-# Usuarios que recebem a chave publica e sudo sem senha.
+# Usuarios (ja existentes) que recebem sudo sem senha.
 common_admin_users: []
 
 # Hardening do SSH: desliga login de root e autenticacao por senha.
