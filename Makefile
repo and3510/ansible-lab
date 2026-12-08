@@ -47,9 +47,14 @@ kubectl: ## Mostra nos e pods do cluster pelo kubeconfig exportado
 provision: ## Roda o site.yml completo
 	ansible-playbook -i $(INVENTORY) playbooks/site.yml
 
+# pipefail: sem ele, uma falha do ansible-playbook era mascarada pelo grep
+# e o alvo terminava com "OK: idempotente".
+idempotence: SHELL := /bin/bash
 idempotence: ## Roda de novo e falha se algo mudar
-	ansible-playbook -i $(INVENTORY) playbooks/site.yml | tee /dev/stderr | \
-		grep -qE 'changed=[1-9]' && { echo 'FALHA: playbook nao e idempotente'; exit 1; } || echo 'OK: idempotente'
+	@set -o pipefail; log=$$(mktemp); \
+	ansible-playbook -i $(INVENTORY) playbooks/site.yml | tee $$log || { echo 'FALHA: o playbook falhou'; exit 1; }; \
+	if grep -qE 'changed=[1-9]' $$log; then echo 'FALHA: playbook nao e idempotente'; exit 1; fi; \
+	echo 'OK: idempotente'
 
 healthcheck: ## Verifica a saude dos hosts
 	ansible-playbook -i $(INVENTORY) playbooks/healthcheck.yml
